@@ -25,7 +25,7 @@ if (fs.existsSync(envPath)) {
 const PORT = Number(process.env.PORT) || 3000;
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'noeldrop-data') : path.join(__dirname, 'data');
 
 const FILES = {
   gifts: path.join(DATA_DIR, 'gifts.json'),
@@ -665,7 +665,7 @@ function detectRegionFromHeader(req) {
 // ---------------------------------------------------------------------------
 // Server Router
 // ---------------------------------------------------------------------------
-const server = http.createServer(async (req, res) => {
+async function requestHandler(req, res) {
   const parsed = url.parse(req.url, true);
   const pathname = decodeURIComponent(parsed.pathname);
 
@@ -1404,11 +1404,17 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
     fs.createReadStream(filePath).pipe(res);
   });
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`NoelDrop server running at http://localhost:${PORT}`);
-  if (!GOOGLE_CLIENT_ID) {
-    console.log('Google Sign-In: not yet configured (set GOOGLE_CLIENT_ID in .env)');
-  }
-});
+const server = http.createServer(requestHandler);
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`NoelDrop server running at http://localhost:${PORT}`);
+    if (!GOOGLE_CLIENT_ID) {
+      console.log('Google Sign-In: not yet configured (set GOOGLE_CLIENT_ID in .env)');
+    }
+  });
+}
+
+module.exports = requestHandler;
