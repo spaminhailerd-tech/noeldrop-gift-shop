@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Live user/order data (keep folder clean in git)
+data/users.json
+data/sessions.json
+data/gifts.json
+data/transactions.json
+data/consents.json
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoelDrop — Regional Christmas Gift Shop & Instant Claim Links</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Regional Announcement Bar -->
+  <div class="announcement-bar" id="announcement-bar">
+    <div class="container announcement-inner">
+      <span id="announcement-copy">Loading regional delivery offers…</span>
+      <span class="announcement-sep" aria-hidden="true">•</span>
+      <span class="announcement-eta" id="announcement-eta">Order now for Christmas delivery</span>
+      <button class="announcement-link" id="open-region-bar-btn" type="button">Set exact location</button>
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" id="brand-home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">Noel<span>Drop</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/#shop" class="nav-link">Shop Gifts</a>
+        <a href="/#how-it-works" class="nav-link">How It Works</a>
+        <a href="/terms" class="nav-link">Terms</a>
+        <a href="/privacy" class="nav-link">Privacy</a>
+        <a href="/admin" class="nav-link hidden" id="nav-admin-link">Admin</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="region-pill" id="region-pill" type="button" aria-haspopup="dialog" aria-label="Set exact delivery location">
+          <span class="region-flag" id="header-region-flag">📍</span>
+          <span class="region-code" id="header-region-code">Set Location</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+
+        <button class="icon-btn" id="open-auth-btn" type="button" title="Account">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span class="btn-label" id="header-auth-label">Sign In</span>
+        </button>
+
+        <button class="icon-btn" id="open-sent-btn" type="button" title="My Sent Gifts">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/></svg>
+          <span class="badge-count" id="sent-count">0</span>
+        </button>
+
+        <button class="bag-btn" id="open-bag-btn" type="button" aria-label="Open gift bag">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="badge-count" id="bag-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== STOREFRONT VIEW ==================== -->
+  <main id="storefront-view">
+    <section class="hero">
+      <div class="hero-media">
+        <img src="/images/hero-christmas.jpg" alt="Christmas gifts tied with crimson velvet ribbon and wax seals" />
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="container hero-content">
+        <div class="hero-badge">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="hero-region-tag">Set your exact location for local goods &amp; delivery</span>
+        </div>
+
+        <h1 class="hero-title">
+          Send a Christmas gift.<br />
+          <em>They unwrap it with a link.</em>
+        </h1>
+
+        <p class="hero-subtitle">
+          Curated holiday gifts matched to your exact location for faster local delivery. Add a personal note, pay in your local currency, and share a private claim link so your recipient confirms their delivery details.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#shop" class="btn btn-primary btn-lg">Shop Regional Gifts</a>
+          <button type="button" class="btn btn-glass btn-lg" id="hero-detect-loc-btn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Share Exact Location
+          </button>
+        </div>
+
+        <div class="hero-meta-strip">
+          <div class="meta-item">
+            <span class="meta-value" id="countdown-days">--</span>
+            <span class="meta-label">Days to Christmas</span>
+          </div>
+          <div class="meta-divider"></div>
+          <div class="meta-item">
+            <span class="meta-value" id="hero-eta">Dec 23 – 24</span>
+            <span class="meta-label" id="hero-courier">Express Courier</span>
+          </div>
+          <div class="meta-divider"></div>
+          <div class="meta-item">
+            <span class="meta-value" id="hero-cutoff">5h left</span>
+            <span class="meta-label">Order cutoff today</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust & Value Strip -->
+    <section class="value-strip">
+      <div class="container value-grid">
+        <div class="value-card">
+          <span class="value-icon" aria-hidden="true">📍</span>
+          <div>
+            <strong>Exact Location Delivery</strong>
+            <p id="value-region-copy">Share GPS or your exact address to unlock local gifts and accurate delivery windows.</p>
+          </div>
+        </div>
+        <div class="value-card">
+          <span class="value-icon" aria-hidden="true">🔗</span>
+          <div>
+            <strong>Private Claim Links</strong>
+            <p>Send a unique link via WhatsApp or email. Your recipient chooses their variant and delivery address.</p>
+          </div>
+        </div>
+        <div class="value-card">
+          <span class="value-icon" aria-hidden="true">🔒</span>
+          <div>
+            <strong>Secure Accounts &amp; Google Sign-In</strong>
+            <p>Protected sessions, hashed credentials, explicit cookie &amp; location consent, and clear legal terms.</p>
+          </div>
+        </div>
+        <div class="value-card">
+          <span class="value-icon" aria-hidden="true">🎀</span>
+          <div>
+            <strong>Complimentary Holiday Wrap</strong>
+            <p>Choose crimson velvet, pine &amp; gold, kraft twine, or champagne foil with a personal card.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How Claim Links Work -->
+    <section class="how-section" id="how-it-works">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">How It Works</span>
+          <h2>Three simple steps to send Christmas joy</h2>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num">01</div>
+            <h3>Share your exact location</h3>
+            <p>Allow browser location or enter your delivery address so we save your exact area, show local goods, and calculate accurate shipping.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">02</div>
+            <h3>Place your order &amp; get a link</h3>
+            <p>Sign in with your account or Google, write your holiday card, and immediately receive a unique private claim link.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">03</div>
+            <h3>Recipient unwraps &amp; claims</h3>
+            <p>They open the wrapped gift box, select their preferred variant, enter their shipping details, and receive a tracking number.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Regional Catalog -->
+    <section class="shop-section" id="shop">
+      <div class="container">
+        <div class="shop-header">
+          <div>
+            <span class="eyebrow" id="shop-eyebrow">Regional Collection</span>
+            <h2 id="shop-headline">Holiday Gifts Ready to Ship</h2>
+            <p class="shop-sub" id="shop-subcopy">All prices shown in your local currency</p>
+          </div>
+
+          <div class="shop-controls">
+            <div class="search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="search-input" placeholder="Search gifts…" aria-label="Search gifts" />
+            </div>
+            <button class="region-inline-btn" id="open-region-shop-btn" type="button">
+              <span id="shop-region-flag">📍</span>
+              <span id="shop-region-name">Set Location</span>
+              <span>Change</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="category-bar" id="category-bar" role="tablist" aria-label="Gift categories"></div>
+
+        <div class="region-promo" id="region-promo">
+          <div class="region-promo-left">
+            <span class="promo-pill">Exact Delivery Hub</span>
+            <strong id="promo-title">Set your location for local shipping offers</strong>
+            <span id="promo-meta"></span>
+          </div>
+          <div class="region-payments" id="region-payments"></div>
+        </div>
+
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- CTA Banner -->
+    <section class="cta-banner">
+      <div class="container cta-inner">
+        <div>
+          <span class="eyebrow eyebrow-light">Instant Digital Option</span>
+          <h2>Short on shipping time? Send a NoelDrop Choice Card.</h2>
+          <p>Recipients receive an instant claim link, pick any in-stock gift in their own region, and enjoy express delivery.</p>
+        </div>
+        <button class="btn btn-gold btn-lg" id="cta-choice-card-btn" type="button">Send a Choice Card</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CLAIM VIEW (/claim/:token) ==================== -->
+  <main id="claim-view" class="claim-view hidden">
+    <div class="container claim-container">
+      <div class="claim-topbar">
+        <a href="/" class="back-link">← Back to NoelDrop Shop</a>
+        <span class="claim-token-pill" id="claim-token-display"></span>
+      </div>
+
+      <div class="claim-state" id="claim-loading">
+        <div class="spinner"></div>
+        <p>Preparing your wrapped Christmas gift…</p>
+      </div>
+
+      <div class="claim-state hidden" id="claim-error">
+        <div class="claim-emoji">🎄</div>
+        <h2>Gift link not found</h2>
+        <p id="claim-error-msg">This claim link may be mistyped or no longer active.</p>
+        <a href="/" class="btn btn-primary">Return to Shop</a>
+      </div>
+
+      <section class="unwrap-stage hidden" id="claim-wrapped-stage">
+        <p class="unwrap-eyebrow">A Private Christmas Gift For</p>
+        <h1 class="unwrap-recipient" id="unwrap-recipient-name"></h1>
+        <p class="unwrap-sender">Sent by <strong id="unwrap-sender-name"></strong></p>
+
+        <button class="gift-box-stage" id="unwrap-box-btn" type="button" aria-label="Unwrap your Christmas gift">
+          <div class="gift-box" id="gift-box-visual" data-wrap="crimson">
+            <div class="gift-lid">
+              <div class="gift-bow"><span></span><span></span></div>
+              <div class="ribbon-h"></div>
+            </div>
+            <div class="gift-base">
+              <div class="ribbon-v"></div>
+              <div class="wax-seal">✦</div>
+            </div>
+          </div>
+          <span class="unwrap-hint">Tap the gift box to unwrap your gift</span>
+        </button>
+
+        <div class="unwrap-actions">
+          <button class="btn btn-primary btn-lg" id="unwrap-trigger-btn" type="button">Unwrap My Gift</button>
+        </div>
+      </section>
+
+      <section class="reveal-stage hidden" id="claim-reveal-stage">
+        <div class="reveal-card">
+          <div class="reveal-card-header">
+            <span class="eyebrow">Holiday Card From <span id="reveal-sender-label"></span></span>
+            <h2>Merry Christmas, <span id="reveal-recipient-label"></span>!</h2>
+            <blockquote class="handwritten-note" id="reveal-message"></blockquote>
+          </div>
+
+          <div class="reveal-grid">
+            <div class="reveal-items-col">
+              <div class="section-mini-head">
+                <h3>Your Gift</h3>
+                <span class="status-pill" id="reveal-status-pill">Ready to Claim</span>
+              </div>
+              <div id="reveal-items-list" class="reveal-items-list"></div>
+              <div class="claim-swap-banner" id="reveal-swap-banner">
+                <span>✨</span>
+                <span>Select your preferred variant above before confirming your delivery address.</span>
+              </div>
+            </div>
+
+            <div class="reveal-form-col">
+              <form id="claim-form" class="claim-form">
+                <h3>Exact Delivery Address</h3>
+                <div class="mandatory-loc-box" id="claim-mandatory-box">
+                  <strong>📍 Location Access Required for Delivery</strong>
+                  <p>This gift will be sent directly to your exact address, so sharing your location is mandatory. Grant GPS access and drag the pin to your exact building or gate for pinpoint delivery.</p>
+                  <button type="button" class="btn btn-primary btn-block" id="claim-gps-fill-btn">
+                    Allow Location Access &amp; Pin My Address
+                  </button>
+                  <p class="loc-status hidden" id="claim-loc-status"></p>
+                  <div id="claim-map-wrap" class="exact-map-wrap hidden">
+                    <div id="claim-map" class="exact-map"></div>
+                    <div class="exact-map-hint" id="claim-map-hint">Drag the pin or tap your exact building/gate to eliminate any GPS offset.</div>
+                  </div>
+                </div>
+                <p class="form-hint">Already covered by <strong id="claim-paid-by"></strong>.</p>
+                <div class="form-row">
+                  <label>Full Name
+                    <input type="text" id="claim-fullname" required />
+                  </label>
+                </div>
+                <div class="form-row two-col">
+                  <label>Email (for tracking)
+                    <input type="email" id="claim-email" />
+                  </label>
+                  <label>Country / Region
+                    <select id="claim-country"></select>
+                  </label>
+                </div>
+                <div id="physical-address-fields">
+                  <div class="form-row">
+                    <label>Street Address
+                      <input type="text" id="claim-address" />
+                    </label>
+                  </div>
+                  <div class="form-row two-col">
+                    <label>City
+                      <input type="text" id="claim-city" />
+                    </label>
+                    <label>Postal / ZIP Code
+                      <input type="text" id="claim-postal" />
+                    </label>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label>Thank-you note (optional)
+                    <textarea id="claim-thankyou" rows="2"></textarea>
+                  </label>
+                </div>
+                <div class="claim-delivery-note">
+                  Estimated arrival: <strong id="claim-eta-preview"></strong>
+                </div>
+                <div class="form-error hidden" id="claim-form-error"></div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="claim-submit-btn">Claim My Gift</button>
+              </form>
+
+              <div class="claimed-confirmation hidden" id="claimed-confirmation">
+                <div class="confirm-icon">🎉</div>
+                <h3>Your gift is claimed!</h3>
+                <p>We have recorded your delivery details and notified <strong id="confirm-sender-name"></strong>.</p>
+                <div class="confirm-box">
+                  <div class="confirm-row"><span>Tracking Reference</span><strong id="confirm-tracking"></strong></div>
+                  <div class="confirm-row"><span>Estimated Delivery</span><strong id="confirm-eta"></strong></div>
+                  <div class="confirm-row"><span>Courier</span><strong id="confirm-courier"></strong></div>
+                  <div class="confirm-row"><span>Delivering To</span><strong id="confirm-address"></strong></div>
+                </div>
+                <a href="/" class="btn btn-outline btn-block">Back to Shop</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== LEGAL PAGES ==================== -->
+  <main id="legal-view" class="legal-view hidden">
+    <div class="container legal-container">
+      <div class="claim-topbar">
+        <a href="/" class="back-link">← Back to NoelDrop Shop</a>
+        <div class="legal-tabs">
+          <a href="/terms" class="legal-tab" data-legal-tab="terms">Terms &amp; Conditions</a>
+          <a href="/privacy" class="legal-tab" data-legal-tab="privacy">Privacy &amp; Location</a>
+          <a href="/cookies" class="legal-tab" data-legal-tab="cookies">Cookie Policy</a>
+        </div>
+      </div>
+      <article class="legal-card" id="legal-content"></article>
+    </div>
+  </main>
+
+  <!-- ==================== ADMIN DASHBOARD (/admin) ==================== -->
+  <main id="admin-view" class="admin-view hidden">
+    <div class="container admin-container">
+      <div class="claim-topbar">
+        <a href="/" class="back-link">← Back to Storefront</a>
+        <span class="status-pill claimed">Admin Console</span>
+      </div>
+
+      <!-- First-time Admin Setup (only shown when zero admins exist in the database) -->
+      <section class="admin-gate hidden" id="admin-setup-gate">
+        <div class="confirm-icon">🛡️</div>
+        <h2>Create Owner Admin Account</h2>
+        <p>No administrator account exists yet. Create the first real administrator account to manage orders, customers, exact delivery locations, and marketing exports.</p>
+        <form id="admin-setup-form" style="text-align:left; margin-top:1.2rem;">
+          <div class="form-row">
+            <label>Full Name
+              <input type="text" id="setup-admin-name" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Admin Email
+              <input type="email" id="setup-admin-email" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Password (min. 8 characters)
+              <input type="password" id="setup-admin-password" required minlength="8" />
+            </label>
+          </div>
+          <div class="form-error hidden" id="setup-admin-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Create Admin Account</button>
+        </form>
+      </section>
+
+      <!-- Admin Sign-in Gate -->
+      <section class="admin-gate hidden" id="admin-gate">
+        <div class="confirm-icon">🔐</div>
+        <h2>Admin Sign-In Required</h2>
+        <p>Sign in with your administrator account to view orders, customers, transactions, and exact delivery locations.</p>
+        <button type="button" class="btn btn-primary btn-lg" id="admin-open-login-btn">Sign In</button>
+      </section>
+
+      <!-- Authenticated Dashboard -->
+      <section id="admin-dashboard" class="hidden">
+        <div class="admin-head">
+          <div>
+            <span class="eyebrow">Operations &amp; Regional Marketing</span>
+            <h1>NoelDrop Admin Dashboard</h1>
+            <p class="shop-sub">Live database of orders, registered accounts, exact delivery locations, and marketing consents.</p>
+          </div>
+          <div class="admin-actions">
+            <a href="/api/admin/export/transactions" class="btn btn-outline">Export Orders CSV</a>
+            <a href="/api/admin/export/users" class="btn btn-pine">Export Users CSV</a>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="admin-kpis"></div>
+
+        <section class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Regional Audience &amp; Sales Breakdown</h2>
+              <p>Live distribution of registered customers, marketing opt-ins, and order revenue by region.</p>
+            </div>
+          </div>
+          <div id="admin-regions-chart" class="region-bars"></div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Transactions — Orders &amp; Delivery Locations</h2>
+              <p>Real order records including buyer, recipient, exact delivery location, payment method, and claim status.</p>
+            </div>
+            <div class="panel-filters">
+              <select id="admin-txn-region-filter" aria-label="Filter transactions by region">
+                <option value="ALL">All Regions</option>
+              </select>
+              <input type="search" id="admin-txn-search" placeholder="Search order ID, buyer, address…" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Buyer</th>
+                  <th>Recipient</th>
+                  <th>Items</th>
+                  <th>Amount</th>
+                  <th>Exact Location</th>
+                  <th>Payment</th>
+                  <th>Claim Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="admin-txn-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Registered Users &amp; Exact Locations</h2>
+              <p>Customer accounts with exact saved delivery addresses, coordinates, auth method, and marketing opt-in status.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Auth</th>
+                  <th>Role</th>
+                  <th>Exact Saved Location</th>
+                  <th>Marketing</th>
+                  <th>Cookies</th>
+                  <th>Orders</th>
+                  <th>Joined</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand footer-brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-text">Noel<span>Drop</span></span>
+        </div>
+        <p class="footer-copy">Location-aware Christmas gifting. Every order ships from the closest fulfillment hub and is claimed via a private link.</p>
+      </div>
+      <div class="footer-cols">
+        <div>
+          <h4>Regions</h4>
+          <div class="footer-region-links" id="footer-region-links"></div>
+        </div>
+        <div>
+          <h4>Legal &amp; Privacy</h4>
+          <ul>
+            <li><a href="/terms">Terms &amp; Conditions</a></li>
+            <li><a href="/privacy">Privacy &amp; Location Policy</a></li>
+            <li><a href="/cookies">Cookie Policy</a></li>
+            <li><button type="button" class="footer-region-btn" id="footer-cookie-prefs-btn">Manage Cookie Settings</button></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Store</h4>
+          <ul>
+            <li><a href="/#shop">Holiday Catalog</a></li>
+            <li><a href="/admin">Admin Dashboard</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 NoelDrop Gift Co. All rights reserved.</span>
+      <span>Exact location consent · Cookie controls · Secure authentication</span>
+    </div>
+  </footer>
+
+  <!-- ==================== EXACT LOCATION MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-modal-title">
+    <div class="modal modal-md">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Exact Delivery Location</span>
+          <h2 id="location-modal-title">Set your exact location</h2>
+        </div>
+        <button class="modal-close" data-close="location-modal" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="modal-sub">
+        Agree to share your exact location so we can match you with <strong>local holiday goods</strong>, save your exact delivery address, and calculate accurate shipping. See our <a href="/privacy" class="inline-link" data-close-link="location-modal">Privacy &amp; Location Policy</a>.
+      </p>
+
+      <div class="loc-primary-action">
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="agree-gps-location-btn">
+          Agree &amp; Detect My Exact GPS Location
+        </button>
+        <p class="loc-status hidden" id="loc-detect-status"></p>
+        <div id="location-map-wrap" class="exact-map-wrap hidden">
+          <div id="location-map" class="exact-map"></div>
+          <div class="exact-map-hint" id="location-map-hint">GPS can drift indoors — drag the pin or click your exact building/gate, then confirm below.</div>
+          <button type="button" class="btn btn-pine btn-block" id="confirm-map-pin-btn" style="margin-top:0.65rem;">
+            Confirm This Exact Delivery Pin
+          </button>
+        </div>
+      </div>
+
+      <div class="loc-divider"><span>or enter your exact delivery address</span></div>
+
+      <form id="manual-address-form">
+        <div class="form-row">
+          <label>Street Address / Building
+            <input type="text" id="manual-street" required placeholder="House number, street name, apartment" />
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label>City / Town
+            <input type="text" id="manual-city" required />
+          </label>
+          <label>State / Province
+            <input type="text" id="manual-state" />
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label>Postal / ZIP Code
+            <input type="text" id="manual-postal" />
+          </label>
+          <label>Country / Fulfillment Region
+            <select id="manual-region" required></select>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-pine btn-block">Save Exact Address &amp; Continue</button>
+      </form>
+
+      <div class="loc-divider"><span>quick region preview</span></div>
+      <div class="region-grid" id="region-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTH MODAL (EMAIL + GOOGLE SIGN-IN) ==================== -->
+  <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">NoelDrop Account</span>
+          <h2 id="auth-modal-title">Sign in</h2>
+        </div>
+        <button class="modal-close" data-close="auth-modal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div id="auth-forms-wrap">
+        <!-- Real Google Sign-In container -->
+        <div id="google-signin-section" class="google-signin-section">
+          <div id="google-btn-container"></div>
+          <div id="google-not-configured" class="google-setup-note hidden">
+            <strong>Google Sign-In Setup Required</strong>
+            <small>Add your real <code>GOOGLE_CLIENT_ID</code> to <code>.env</code> and restart the server to activate live Google Sign-In.</small>
+          </div>
+        </div>
+
+        <div class="loc-divider"><span>or use email</span></div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">Create Account</button>
+        </div>
+
+        <form id="login-form">
+          <div class="form-row">
+            <label>Email Address
+              <input type="email" id="login-email" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Password
+              <input type="password" id="login-password" required />
+            </label>
+          </div>
+          <div class="form-error hidden" id="login-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Sign In</button>
+        </form>
+
+        <form id="register-form" class="hidden">
+          <div class="form-row">
+            <label>Full Name
+              <input type="text" id="reg-name" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Email Address
+              <input type="email" id="reg-email" required />
+            </label>
+          </div>
+          <div class="form-row two-col">
+            <label>Password
+              <input type="password" id="reg-password" required minlength="6" />
+            </label>
+            <label>Region
+              <select id="reg-region"></select>
+            </label>
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="reg-terms" required />
+            <span>I agree to the <a href="/terms" class="inline-link" data-close-link="auth-modal">Terms &amp; Conditions</a> and <a href="/privacy" class="inline-link" data-close-link="auth-modal">Privacy Policy</a>.</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="reg-marketing" />
+            <span>Receive regional holiday offers and marketing updates (optional).</span>
+          </label>
+          <div class="form-error hidden" id="reg-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 1rem;">Create Account</button>
+        </form>
+      </div>
+
+      <!-- Signed-in Profile View -->
+      <div id="auth-profile-wrap" class="hidden">
+        <div class="profile-card">
+          <div class="profile-avatar" id="profile-avatar"></div>
+          <div>
+            <strong id="profile-name"></strong>
+            <p id="profile-email"></p>
+            <span class="status-pill" id="profile-role"></span>
+          </div>
+        </div>
+        <div class="profile-meta-list">
+          <div class="confirm-row"><span>Saved Exact Location</span><strong id="profile-region"></strong></div>
+          <div class="confirm-row"><span>Location Source</span><strong id="profile-loc-source"></strong></div>
+          <div class="confirm-row"><span>Sign-In Method</span><strong id="profile-auth-provider"></strong></div>
+          <div class="confirm-row"><span>Marketing Updates</span><strong id="profile-marketing"></strong></div>
+        </div>
+        <div class="profile-actions">
+          <a href="/admin" class="btn btn-gold btn-block hidden" id="profile-admin-btn">Open Admin Dashboard</a>
+          <button type="button" class="btn btn-outline btn-block" id="logout-btn">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COOKIE PREFERENCES MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="cookie-modal" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Privacy Choices</span>
+          <h2 id="cookie-modal-title">Cookie &amp; Tracking Preferences</h2>
+        </div>
+        <button class="modal-close" data-close="cookie-modal" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="modal-sub">Choose which cookies NoelDrop may use. You can update these settings anytime in the footer.</p>
+
+      <div class="cookie-pref-list">
+        <div class="cookie-pref-item">
+          <div>
+            <strong>Essential Cookies</strong>
+            <small>Required for secure sign-in sessions, your gift bag, and claim links.</small>
+          </div>
+          <span class="status-pill claimed">Always On</span>
+        </div>
+        <label class="cookie-pref-item">
+          <div>
+            <strong>Location &amp; Personalization</strong>
+            <small>Saves your exact delivery location, region, and local currency.</small>
+          </div>
+          <input type="checkbox" id="pref-personalization" checked />
+        </label>
+        <label class="cookie-pref-item">
+          <div>
+            <strong>Marketing &amp; Regional Analytics</strong>
+            <small>Allows regional demand analysis and optional seasonal gift offers.</small>
+          </div>
+          <input type="checkbox" id="pref-marketing" />
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cookie-save-essential-btn">Essential Only</button>
+        <button type="button" class="btn btn-primary" id="cookie-save-prefs-btn">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GIFT BUILDER MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="gift-modal" role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Order &amp; Private Claim Link</span>
+          <h2 id="gift-modal-title">Wrap &amp; send your gift</h2>
+        </div>
+        <button class="modal-close" data-close="gift-modal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <form id="gift-builder-form">
+        <div class="builder-grid">
+          <div class="builder-form-col">
+            <div class="form-row two-col">
+              <label>Your Name (From)
+                <input type="text" id="gift-sender" required />
+              </label>
+              <label>Recipient's Name (To)
+                <input type="text" id="gift-recipient" required />
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <label>Your Email (Order Receipt)
+                <input type="email" id="gift-buyer-email" required />
+              </label>
+              <label>Recipient's Email (Optional)
+                <input type="email" id="gift-email" />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>Personal Christmas Note
+                <textarea id="gift-message" rows="2"></textarea>
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <label>Payment Method
+                <select id="gift-payment-method"></select>
+              </label>
+              <label>Gift Wrap Style
+                <select id="gift-wrap-select">
+                  <option value="crimson">Crimson Velvet</option>
+                  <option value="emerald">Pine &amp; Gold</option>
+                  <option value="kraft">Nordic Kraft</option>
+                  <option value="gold">Champagne Foil</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="toggle-row">
+              <input type="checkbox" id="gift-allow-swap" checked />
+              <span>Allow recipient to pick their preferred variant when claiming</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="gift-terms-check" required />
+              <span>I accept the <a href="/terms" class="inline-link" data-close-link="gift-modal">Terms &amp; Conditions</a> for this order.</span>
+            </label>
+          </div>
+
+          <div class="builder-preview-col">
+            <div class="preview-box" id="builder-wrap-preview" data-wrap="crimson">
+              <div class="preview-badge">Unwrap Preview</div>
+              <div class="mini-gift-box">
+                <div class="mini-lid"><div class="mini-bow"></div></div>
+                <div class="mini-base"><div class="mini-ribbon-v"></div></div>
+              </div>
+              <p class="preview-to">For <strong id="preview-recipient">Recipient</strong></p>
+              <p class="preview-from">From <span id="preview-sender">You</span></p>
+            </div>
+
+            <div class="builder-summary">
+              <h4>Order Summary</h4>
+              <div id="builder-items-list" class="builder-items-list"></div>
+              <div class="builder-total-row"><span>Region</span><strong id="builder-region-label"></strong></div>
+              <div class="builder-total-row"><span>Your Saved Location</span><strong id="builder-exact-loc" class="loc-truncate">Not set</strong></div>
+              <div class="builder-total-row"><span>Holiday Wrap &amp; Claim Link</span><strong class="text-green">FREE</strong></div>
+              <div class="builder-total-row grand"><span>Total</span><strong id="builder-total-price"></strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-error hidden" id="gift-builder-error"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="gift-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-lg" id="create-claim-link-btn">Submit Order &amp; Create Claim Link</button>
+        </div>
+      </form>
+
+      <div class="gift-created-screen hidden" id="gift-created-screen">
+        <div class="created-icon">✨</div>
+        <h3>Order created &amp; claim link ready!</h3>
+        <p>Order <strong id="created-order-id"></strong> has been recorded. Send this private link to <strong id="created-recipient"></strong> so they can unwrap and claim their gift.</p>
+        <div class="share-link-box">
+          <input type="text" id="created-claim-url" readonly aria-label="Special claim link" />
+          <button type="button" class="btn btn-primary" id="copy-link-btn">Copy Link</button>
+        </div>
+        <div class="share-quick-actions">
+          <button type="button" class="btn btn-outline" id="copy-message-btn">Copy Full Message</button>
+          <a href="#" class="btn btn-outline" id="share-whatsapp-btn" target="_blank" rel="noopener">Share on WhatsApp</a>
+          <a href="#" class="btn btn-gold" id="preview-created-link-btn">Open Claim Page →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GIFT BAG DRAWER ==================== -->
+  <div class="drawer-backdrop hidden" id="bag-drawer" role="dialog" aria-modal="true" aria-label="Your Gift Bag">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2>Your Gift Bag</h2>
+        <button class="modal-close" data-close="bag-drawer" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="free-ship-bar" id="bag-ship-bar">
+        <p id="bag-ship-text"></p>
+        <div class="progress-track"><div class="progress-fill" id="bag-ship-fill" style="width: 0%"></div></div>
+      </div>
+      <div class="drawer-body" id="bag-items"></div>
+      <div class="drawer-footer">
+        <div class="bag-total-row"><span>Subtotal</span><strong id="bag-subtotal"></strong></div>
+        <div class="bag-total-row small"><span>Estimated Shipping</span><span id="bag-shipping"></span></div>
+        <button class="btn btn-primary btn-lg btn-block" id="bag-send-friend-btn" type="button">Checkout &amp; Create Claim Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SENT GIFTS DRAWER ==================== -->
+  <div class="drawer-backdrop hidden" id="sent-drawer" role="dialog" aria-modal="true" aria-label="My Sent Gifts">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2>My Sent Gifts</h2>
+        <button class="modal-close" data-close="sent-drawer" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="drawer-sub">Claim links created by your signed-in account.</p>
+      <div class="drawer-body" id="sent-gifts-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== COOKIE NOTICE BANNER ==================== -->
+  <aside class="cookie-banner hidden" id="cookie-banner" role="region" aria-label="Cookie notice">
+    <div class="cookie-banner-inner">
+      <div class="cookie-banner-text">
+        <strong>🍪 Cookie &amp; Location Notice</strong>
+        <p>Essential cookies keep your gift bag and account secure. With your agreement, we store your exact location for local goods and accurate delivery, plus optional marketing cookies. Read our <a href="/cookies" class="inline-link-light">Cookie Policy</a> &amp; <a href="/terms" class="inline-link-light">Terms</a>.</p>
+      </div>
+      <div class="cookie-banner-actions">
+        <button type="button" class="btn btn-glass-sm" id="cookie-manage-btn">Preferences</button>
+        <button type="button" class="btn btn-outline-light-sm" id="cookie-essential-btn">Essential Only</button>
+        <button type="button" class="btn btn-gold" id="cookie-accept-all-btn">Accept All</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

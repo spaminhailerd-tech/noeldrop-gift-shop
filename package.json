@@ -1,0 +1,13 @@
+{
+  "name": "noeldrop-gift-shop",
+  "version": "1.0.0",
+  "description": "Region-based Christmas gift shop with mandatory exact-location delivery pins, private claim links, Google Sign-In, cookie/legal pages, and an admin dashboard.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
